@@ -1,0 +1,71 @@
+# Shared rules for every Maven module. Module .gitignore files defer to this file.
+
+# Build output (keep source directories with these names trackable).
+target/
+build/
+!**/src/main/**/target/
+!**/src/test/**/target/
+!**/src/main/**/build/
+!**/src/test/**/build/
+*.class
+# Keep Maven Wrapper scripts, properties and wrapper JARs trackable.
+
+# Generated Spring Initializr help.
+HELP.md
+
+# IDE metadata.
+.idea/
+*.iws
+*.iml
+*.ipr
+.vscode/
+.apt_generated/
+.classpath
+.factorypath
+.project
+.settings/
+.springBeans
+.sts4-cache/
+nbproject/private/
+nbbuild/
+nbdist/
+.nb-gradle/
+
+# Runtime logs and JVM crash / heap dumps.
+logs/
+*.log
+*.log.*
+hs_err_pid*
+replay_pid*
+*.hprof
+
+# OS metadata.
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Local environment files; sanitized examples can be committed.
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# These existing application files contain local credentials.
+# Commit sanitized example configs separately before sharing the project.
+/GateWay/src/main/resources/application.yaml
+/OfflineDataService/src/main/resources/application.yaml
+/RealTimeService/src/main/resources/application.yaml
+/RedPacketService/src/main/resources/application.yaml
+/UserService/src/main/resources/application.yaml
+
+# Optional local Spring overrides (shared profiles remain trackable).
+application-local.yml
+application-local.yaml
+application-local.properties
+application-*.local.yml
+application-*.local.yaml
+application-*.local.properties
+
+# Local recovery copies and build verification artifacts.
+.local-backups/
+.local-build/

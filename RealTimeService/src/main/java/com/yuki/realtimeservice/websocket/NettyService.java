@@ -1,5 +1,6 @@
 package com.yuki.realtimeservice.websocket;
 
+import com.yuki.common.utils.JwtUtil;
 import io.netty.bootstrap.ServerBootstrap;
 import io.netty.channel.ChannelInitializer;
 import io.netty.channel.ChannelPipeline;
@@ -29,12 +30,10 @@ public class NettyService {
     private final NioEventLoopGroup workerGroup = new NioEventLoopGroup(NettyRuntime.availableProcessors() * 2);
     
     private final KafkaTemplate<String, String> kafkaTemplate;
+
+    private final JwtUtil jwtUtil;
     
-//    private final StringRedisTemplate stringRedisTemplate;
-    
-//    public NettyService(StringRedisTemplate stringRedisTemplate) {
-//        this.stringRedisTemplate = stringRedisTemplate;
-//    }
+    private final StringRedisTemplate stringRedisTemplate;
     
     @PostConstruct
     public void start() throws InterruptedException {
@@ -54,9 +53,9 @@ public class NettyService {
                         channelPipeline.addLast(new IdleStateHandler(15, 0, 0));
                         channelPipeline.addLast(new HttpServerCodec()); // 编解码
                         channelPipeline.addLast(new HttpObjectAggregator(65536)); // 请求头长度
-//                        channelPipeline.addLast(new WebSocketAuthHeader(stringRedisTemplate));
+                        channelPipeline.addLast(new WebSocketAuthHeader(stringRedisTemplate, jwtUtil));
                         channelPipeline.addLast(new WebSocketServerProtocolHandler("/ws/netty")); // 通道连接访问地址
-                        channelPipeline.addLast(new WebSocketHandler(kafkaTemplate));
+                        channelPipeline.addLast(new WebSocketHandler(stringRedisTemplate, kafkaTemplate));
                     }
                 });
         // 监听端口

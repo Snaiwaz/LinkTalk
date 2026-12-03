@@ -28,6 +28,9 @@ import java.util.List;
 public class AuthorizeFilter implements GlobalFilter, Ordered {
     
     @Resource
+    private JwtUtil jwtUtil;
+
+    @Resource
     private StringRedisTemplate stringRedisTemplate;
     
     // 白名单路径：不需要认证的接口
@@ -56,7 +59,7 @@ public class AuthorizeFilter implements GlobalFilter, Ordered {
         try {
             // 1. 尝试用 Access-Token 验证
             if (accessToken != null && !accessToken.isEmpty()) {
-                Claims acClaims = JwtUtil.parse(accessToken);
+                Claims acClaims = jwtUtil.parse(accessToken);
                 if (acClaims != null) {
                     String userId = acClaims.getSubject();
                     String redisAccessToken = stringRedisTemplate.opsForValue()
@@ -70,7 +73,7 @@ public class AuthorizeFilter implements GlobalFilter, Ordered {
             
             // 2. 如果 Access-Token 无效，尝试用 Refresh-Token 判断是否需要刷新
             if (refreshToken != null && !refreshToken.isEmpty()) {
-                Claims rfClaims = JwtUtil.parse(refreshToken);
+                Claims rfClaims = jwtUtil.parse(refreshToken);
                 if (rfClaims != null) {
                     String userId = rfClaims.getSubject();
                     String redisRefreshToken = stringRedisTemplate.opsForValue()

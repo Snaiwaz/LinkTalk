@@ -12,6 +12,7 @@ import io.netty.handler.codec.http.websocketx.TextWebSocketFrame;
 import io.netty.handler.timeout.IdleStateEvent;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.kafka.core.KafkaTemplate;
 
 import java.util.Date;
@@ -19,6 +20,8 @@ import java.util.Date;
 @Slf4j
 @AllArgsConstructor
 public class WebSocketHandler extends SimpleChannelInboundHandler<TextWebSocketFrame> {
+    
+    private final StringRedisTemplate stringRedisTemplate;
     
     private final KafkaTemplate<String, String> kafkaTemplate;
     
@@ -68,37 +71,6 @@ public class WebSocketHandler extends SimpleChannelInboundHandler<TextWebSocketF
         }
     }
     
-    
-    public void sendMessageKafka(String message, Channel channel) {
-        MessageRequest messageRequest = JSONUtil.toBean(message, MessageRequest.class);
-        messageRequest.setMessageId(SnowflakeDynamicUtil.nextId());
-        messageRequest.setCreatedTime(new Date());
-        
-        // 消息存储，存储只存储一次，避免重复消费
-        kafkaTemplate.send(CommonConstant.KAFKA_MESSAGE_TOPIC_STORE, JSONUtil.toJsonStr(messageRequest)).whenComplete((success, failure) -> {
-            if (failure != null) {
-                // 生产者生产失败
-                System.err.println("生产者生产失败: " + failure.getMessage());
-                // 记录日志、告警、补偿等
-            } else {
-                // 生产者生产成功
-                System.out.println("生产者生产成功, offset: " + success.getRecordMetadata().offset());
-            }
-        });
-
-        // 消息推送消息
-        kafkaTemplate.send(CommonConstant.KAFKA_MESSAGE_TOPIC_PUSH, messageRequest.getSessionId().toString(), JSONUtil.toJsonStr(messageRequest)).whenComplete((success, failure) -> {
-            if (failure != null) {
-                // 生产者生产失败
-                System.err.println("生产者生产失败: " + failure.getMessage());
-                // 记录日志、告警、补偿等
-            } else {
-                // 生产者生产成功
-                System.out.println("生产者生产成功消息推送, offset: " + success.getRecordMetadata().offset());
-            }
-        });
-    }
-    
     @Override
     public void channelActive(ChannelHandlerContext ctx) throws Exception {
         super.channelActive(ctx);
@@ -141,6 +113,7 @@ public class WebSocketHandler extends SimpleChannelInboundHandler<TextWebSocketF
         try {
             if (userId != null) {
                 ChannelManager.removeUserChannel(userId);
+                saveOfflineTime(userId);
             }
             ChannelManager.removeChannelUser(channel);
         } catch (Exception e) {
@@ -150,5 +123,51 @@ public class WebSocketHandler extends SimpleChannelInboundHandler<TextWebSocketF
                 channel.close();
             }
         }
+    }
+    
+    /**
+     * 记录用户离线时间到Redis
+     * <p>
+     * Key: user:{userId}:offline
+     * Value: 时间戳
+     */
+    private void saveOfflineTime(String userId) {
+        String key = CommonConstant.OFFLINE_KEY_REDIS + userId;
+        String timestamp = String.valueOf(System.currentTimeMillis());
+        stringRedisTemplate.opsForValue().set(key, timestamp);
+        log.debug("记录用户离线时间：userId={}, timestamp={}", userId, timestamp);
+    }
+    
+    
+    public void sendMessageKafka(String message, Channel channel) {
+        // 转成消息体
+        MessageRequest messageRequest = JSONUtil.toBean(message, MessageRequest.class);
+        messageRequest.setMessageId(SnowflakeDynamicUtil.nextId());
+        messageRequest.setCreatedTime(new Date());
+        String payload = JSONUtil.toJsonStr(messageRequest);
+        
+        // 消息存储，存储只存储一次，避免重复消费
+        kafkaTemplate.send(CommonConstant.KAFKA_MESSAGE_TOPIC_STORE, payload).whenComplete((success, failure) -> {
+            if (failure != null) {
+                // 生产者生产失败
+                System.err.println("生产者生产失败: " + failure.getMessage());
+                // 记录日志、告警、补偿等
+            } else {
+                // 生产者生产成功
+                System.out.println("生产者生产成功, offset: " + success.getRecordMetadata().offset());
+            }
+        });
+        
+        // 消息推送消息
+        kafkaTemplate.send(CommonConstant.KAFKA_MESSAGE_TOPIC_PUSH, messageRequest.getSessionId().toString(), JSONUtil.toJsonStr(messageRequest)).whenComplete((success, failure) -> {
+            if (failure != null) {
+                // 生产者生产失败
+                System.err.println("生产者生产失败: " + failure.getMessage());
+                // 记录日志、告警、补偿等
+            } else {
+                // 生产者生产成功
+                System.out.println("生产者生产成功消息推送, offset: " + success.getRecordMetadata().offset());
+            }
+        });
     }
 }

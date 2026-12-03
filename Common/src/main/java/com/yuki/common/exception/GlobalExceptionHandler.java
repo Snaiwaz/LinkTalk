@@ -6,6 +6,7 @@ import com.yuki.common.common.ResultUtils;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
@@ -56,6 +57,12 @@ public class GlobalExceptionHandler {
     public BaseResponse<?> handlerMissingServletRequestParameterException(Exception e) {
         log.error("缺少必填参数:{}", e.toString());
         return ResultUtils.error(ErrorCode.INVALID_PARAMETER_ERROR, "缺少必填参数");
+    }
+    
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public BaseResponse<?> handleHttpMessageNotReadable(HttpMessageNotReadableException e) {
+        log.error("请求体解析失败: {}", e.getMessage());
+        return ResultUtils.error(ErrorCode.INVALID_PARAMETER_ERROR, "请求体格式错误或为空");
     }
     
     // 这是AiService模块的

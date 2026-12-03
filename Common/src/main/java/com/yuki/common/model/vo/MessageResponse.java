@@ -1,5 +1,6 @@
 package com.yuki.common.model.vo;
 
+import com.yuki.common.model.dto.MessageBody;
 import lombok.Data;
 
 @Data
@@ -24,4 +25,6 @@ public class MessageResponse {
     private String avatar;
     
     private Integer role;
+    
+    private MessageBody body;
 }
